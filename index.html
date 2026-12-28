@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>באיזו שנה?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffd02e;--ink:#1b1210;--pink:#f0286f;--paper:#fff8e0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+main,header{max-width:560px;margin:auto;padding:0 18px}
+button{font:inherit;font-weight:600;color:inherit;min-height:48px;border:0;border-radius:14px;padding:8px 18px;background:var(--paper);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;padding-top:16px}
+h1{font-size:26px;font-weight:800;margin:0;line-height:1.1}
+#disc{position:relative;width:min(74vw,42vh,340px);aspect-ratio:1;margin:18px auto 14px;border-radius:50%;padding:0;display:block;color:#fff;box-shadow:0 14px 0 #d9a800;
+background:repeating-radial-gradient(circle,#241a18 0 3px,#110b0a 4px 6px)}
+#shine{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 8%,#ffffff38 13%,#fff0 18% 58%,#ffffff38 63%,#fff0 68%)}
+.on #shine{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+#label{position:absolute;inset:27%;border-radius:50%;background:var(--pink);display:grid;place-items:center}
+#label svg{width:46%;fill:#fff}
+#bar{height:8px;border-radius:9px;background:#d9a800;overflow:hidden;direction:ltr}#bar i{display:block;height:100%;width:0;background:var(--ink)}
+#msg{min-height:26px;margin:6px 0;text-align:center}
+#card{background:var(--paper);border-radius:20px;min-height:178px;padding:14px;display:grid;place-content:center;text-align:center}
+#year{font-size:64px;font-weight:800;line-height:1;color:var(--pink)}
+#name{font-size:23px;font-weight:800;line-height:1.2;margin-top:8px}
+#reveal{background:var(--pink);color:#fff;font-size:20px;padding:12px 34px}
+.row{display:flex;gap:10px;margin:12px 0}.row>*{flex:1}
+#next{background:var(--ink);color:#fff}
+[aria-pressed=true]{background:var(--ink);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips button{min-height:44px;padding:4px 14px}
+ul{list-style:none;margin:0 0 30px;padding:0}
+li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:2px solid #d9a800}
+li button{padding:4px 12px;font-size:15px;min-height:44px}li small{display:block;font-size:15px}
+li .p{padding:0;width:44px}li .p svg{width:16px;fill:currentColor;vertical-align:middle}
+.note{font-size:14px;text-align:center;padding-bottom:24px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><h1>באיזו שנה?</h1><button id="tab">רשימת השירים</button></header>
+<main id="game">
+<button id="disc" aria-label="ניגון או עצירה"><span id="shine"></span><span id="label"></span></button>
+<div id="bar"><i></i></div><p id="msg" role="status"></p>
+<div id="card"><button id="reveal">חשיפה</button><div id="ans" hidden><div id="year"></div><div id="name" dir="auto"></div><div id="art" dir="auto"></div></div></div>
+<div class="row"><button id="mark" aria-pressed="false">סימון כהושמע</button><button id="next">השיר הבא</button></div>
+<div class="chips" id="lang"><button data-v="">הכול</button><button data-v="he">ישראלי</button><button data-v="en">לועזי</button></div>
+<div class="chips" id="era"><button data-v="">כל השנים</button><button data-v="0-1979">עד 1979</button><button data-v="1980-1999">1980–1999</button><button data-v="2000-2099">2000 והלאה</button></div>
+<p class="note">קטעים של כ־30 שניות מ־Apple Music. השנה היא של היציאה הראשונה, כסינגל או באלבום.</p>
+</main>
+<main id="list" hidden>
+<div class="chips"><button id="names" aria-pressed="false">הצגת שמות (ספוילר)</button><button id="reset">משחק חדש</button></div>
+<p id="count"></p><ul id="ul"></ul>
+</main>
+<audio id="au" preload="auto"></audio>
+<script>{
+const S=[{"id": 388127937, "t": "Jailhouse Rock", "a": "Elvis Presley", "y": 1957, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c6/ec/2a/c6ec2a92-ffe4-2c99-a7fe-7184ad6c422e/mzaf_18174769531383869947.plus.aac.p.m4a"},
+{"id": 1469575893, "t": "Could You Be Loved", "a": "Bob Marley & The Wailers", "y": 1980, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/08/96/b4/0896b437-f975-f94d-52d5-06c5b0c4c937/mzaf_16842992457304565935.plus.aac.p.m4a"},
+{"id": 632238115, "t": "שירת הסטיקר", "a": "הדג נחש", "y": 2004, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/28/9a/0e/289a0eff-c3de-cbf7-7ef5-61284f0a44c9/mzaf_5466934690325909127.plus.aac.p.m4a"},
+{"id": 400603693, "t": "Girls Just Want to Have Fun", "a": "Cyndi Lauper", "y": 1983, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/95/1d/ed/951ded3d-4e31-1452-42b6-cc36070a2204/mzaf_10794841548233618528.plus.aac.p.m4a"},
+{"id": 1440820267, "t": "Dancing Queen", "a": "ABBA", "y": 1976, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d2/9d/e3/d29de3af-c080-8558-6c41-823b9ab5bb6b/mzaf_18371402234402526781.plus.aac.p.m4a"},
+{"id": 1287075695, "t": "Johnny B. Goode", "a": "Chuck Berry", "y": 1958, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f6/4a/8f/f64a8fd8-ff05-98cc-5331-a793904d8533/mzaf_13438511349015639306.plus.aac.p.m4a"},
+{"id": 1123663405, "t": "סלסולים", "a": "סטטיק ובן אל תבורי", "y": 2016, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/72/03/32/7203328e-c0b8-d29b-d9bc-fc6f5964baf7/mzaf_2750631855281089682.plus.aac.p.m4a"},
+{"id": 1440717826, "t": "Mr. Brightside", "a": "The Killers", "y": 2003, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b2/1a/e8/b21ae8eb-9d11-2aaf-cc48-0e8ca210c485/mzaf_18420207698003017244.plus.aac.p.m4a"},
+{"id": 193084947, "t": "Wake Me Up Before You Go-Go", "a": "Wham!", "y": 1984, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/59/d0/df/59d0df1f-b9b0-c1f0-d27e-ad59ee9fe1fa/mzaf_15629855503092199047.plus.aac.p.m4a"},
+{"id": 1720123267, "t": "עולה עולה", "a": "יזהר כהן", "y": 1985, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/a8/ac/f7/a8acf70f-5540-9909-f485-f13b09ae9bbb/mzaf_2369302768433424924.plus.aac.p.m4a"},
+{"id": 1817217063, "t": "Hips Don't Lie", "a": "Shakira & Wyclef Jean", "y": 2006, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ac/c7/61/acc7619f-c1e3-e0a5-df9b-0329a35af062/mzaf_13106936727189536738.plus.aac.p.m4a"},
+{"id": 598609056, "t": "עכשיו מעונן", "a": "אביב גפן והתעויוט", "y": 1993, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/33/ab/70/33ab7029-ffd0-439d-30f5-930678f4cf15/mzaf_3249856537915779157.plus.aac.p.m4a"},
+{"id": 1442259185, "t": "Stayin' Alive", "a": "Bee Gees", "y": 1977, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/75/b7/30/75b730e8-541d-980d-54d4-f111ae9aece8/mzaf_732787148297582194.plus.aac.p.m4a"},
+{"id": 1622023145, "t": "מי זאת", "a": "אנה זק", "y": 2022, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/28/e0/e7/28e0e71b-2371-e106-a471-a838dadcd1ea/mzaf_17167158320286990103.plus.aac.p.m4a"},
+{"id": 68210790, "t": "Stand By Me", "a": "Ben E. King", "y": 1961, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f4/f8/ec/f4f8ec79-c7a5-0324-5fad-f8ab8c8b1fb3/mzaf_2576721935455542013.plus.aac.p.m4a"},
+{"id": 83445997, "t": "Like a Prayer", "a": "Madonna", "y": 1989, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0b/23/82/0b238289-52e2-2107-5531-181836267ed2/mzaf_6726729811402686020.plus.aac.p.m4a"},
+{"id": 1640102584, "t": "Don't Stop Believin'", "a": "Journey", "y": 1981, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/24/d5/86/24d5863d-fa9f-ec0c-2f13-d2544a099e0f/mzaf_2942712645288810316.plus.aac.p.m4a"},
+{"id": 780425179, "t": "זכיתי לאהוב", "a": "עברי לידר", "y": 2005, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/75/c6/60/75c66024-dfd1-cae0-6380-cf7dbad4fd1b/mzaf_10429558933647646936.plus.aac.p.m4a"},
+{"id": 1794889306, "t": "Livin' on a Prayer", "a": "Bon Jovi", "y": 1986, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b9/21/dd/b921dd04-16b2-ac16-c848-9b43b44a4880/mzaf_8082971053956070223.plus.aac.p.m4a"},
+{"id": 956024318, "t": "Uptown Funk", "a": "Mark Ronson & Bruno Mars", "y": 2014, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/38/55/fe/3855feef-5884-9f0c-a1a5-5c1a9ff4e269/mzaf_16034847874510944537.plus.aac.p.m4a"},
+{"id": 1441154437, "t": "Umbrella", "a": "Rihanna & Jay-Z", "y": 2007, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/45/22/7b452241-882c-409b-3a9b-23306b14286a/mzaf_8588243939716013218.plus.aac.p.m4a"},
+{"id": 1434556312, "t": "שיר לשלום", "a": "להקת הנח\"ל", "y": 1969, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/54/38/75/5438750b-06f4-e53b-ee69-987f8d8a697d/mzaf_14678082883479476912.plus.aac.p.m4a"},
+{"id": 273143820, "t": "...Baby One More Time", "a": "Britney Spears", "y": 1998, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2a/ef/e5/2aefe5c7-e83b-07b1-227e-117347aa3006/mzaf_11333878250757508664.plus.aac.p.m4a"},
+{"id": 1441134371, "t": "Hey Jude", "a": "The Beatles", "y": 1968, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0b/79/29/0b79298a-62dd-0b35-b93e-8530f5a7711a/mzaf_7245259407320973793.plus.aac.p.m4a"},
+{"id": 1571744833, "t": "לא ידעתי שתלכי ממני", "a": "מתי כספי", "y": 1976, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/94/35/5a/94355ad6-de01-1697-195e-cbdce0da58d3/mzaf_5541917708449861632.plus.aac.p.m4a"},
+{"id": 1393107604, "t": "Toy", "a": "נטע ברזילי", "y": 2018, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/48/8c/b1/488cb168-9363-5bd2-06d0-f09f5635014f/mzaf_3005824827592784831.plus.aac.p.m4a"},
+{"id": 1571283831, "t": "עיר מקלט", "a": "אהוד בנאי והפליטים", "y": 1987, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/43/a5/ec/43a5ec9e-98d1-4728-e7ad-cd6ff13c6b37/mzaf_4956303292177997882.plus.aac.p.m4a"},
+{"id": 1440745782, "t": "Paint It, Black", "a": "The Rolling Stones", "y": 1966, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/da/f5/ec/daf5ece2-6853-c6a4-d481-389001453f75/mzaf_3869995397273029315.plus.aac.p.m4a"},
+{"id": 203304387, "t": "Mrs. Robinson", "a": "Simon & Garfunkel", "y": 1968, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/dc/34/a1/dc34a184-84c0-fc47-712a-bb1ac83dec72/mzaf_4775604353249705315.plus.aac.p.m4a"},
+{"id": 1193185033, "t": "חלליות", "a": "ברי סחרוף", "y": 1991, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/64/99/bd/6499bd89-e780-da34-c05e-6b9e4a8da553/mzaf_15041949548303349806.plus.aac.p.m4a"},
+{"id": 1440821643, "t": "Without Me", "a": "Eminem", "y": 2002, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/60/7d/60/607d6038-10dd-1d8d-83c7-c7029e709da3/mzaf_13336706630570276296.plus.aac.p.m4a"},
+{"id": 185717604, "t": "Africa", "a": "Toto", "y": 1982, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bb/3d/07/bb3d07a3-b3af-2c99-5c9f-eb72796268c2/mzaf_11871467005041854011.plus.aac.p.m4a"},
+{"id": 850571371, "t": "Feel Good Inc.", "a": "Gorillaz & De La Soul", "y": 2005, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9a/a7/90/9aa790e3-651e-9674-26ac-14aba4d3b8d1/mzaf_10454527198707970464.plus.aac.p.m4a"},
+{"id": 1447223851, "t": "שני משוגעים", "a": "עומר אדם", "y": 2018, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/92/f5/da/92f5dac9-5399-8d0a-05a2-2d1feeb5a32d/mzaf_15600727783098231696.plus.aac.p.m4a"},
+{"id": 266602664, "t": "Respect", "a": "Aretha Franklin", "y": 1967, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/69/a4/fd/69a4fd25-dc51-b269-057d-42720d9c2ee5/mzaf_7895690065245675140.plus.aac.p.m4a"},
+{"id": 403037877, "t": "Rolling in the Deep", "a": "Adele", "y": 2010, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/84/ab/e5/84abe549-c9d6-3de2-cdd0-90e9256a637e/mzaf_7958095177960014950.plus.aac.p.m4a"},
+{"id": 1446742833, "t": "Superstition", "a": "Stevie Wonder", "y": 1972, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/55/05/a3/5505a361-4642-6c76-cba5-85c1c9e4364b/mzaf_9734669526599895887.plus.aac.p.m4a"},
+{"id": 584818001, "t": "נתתי לה חיי", "a": "כוורת", "y": 1974, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8e/10/0b/8e100b34-1520-a5a6-e7d2-b7dbe9b1a9c2/mzaf_2786309456747470271.plus.aac.p.m4a"},
+{"id": 878727003, "t": "לינדה", "a": "חיים משה", "y": 1983, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/03/44/22/0344226f-d764-2d53-73d7-a2f208081784/mzaf_10778702244878343195.plus.aac.p.m4a"},
+{"id": 1133300461, "t": "שיר הפרחה", "a": "עפרה חזה", "y": 1979, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/70/3c/31703c11-c32f-5db7-ccd2-113340f998e6/mzaf_17735634697298687266.plus.aac.p.m4a"},
+{"id": 1828830887, "t": "Zombie", "a": "The Cranberries", "y": 1994, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/35/bb/65/35bb6532-1abe-59e4-9ced-8bee2742ea24/mzaf_15102830936602294569.plus.aac.p.m4a"},
+{"id": 1773452221, "t": "APT.", "a": "ROSÉ & Bruno Mars", "y": 2024, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/15/38/7a1538f3-f41a-a2eb-0f24-8eb6712ee043/mzaf_7740628412097685267.plus.aac.p.m4a"},
+{"id": 1434394353, "t": "מלכת השושנים", "a": "עדן בן זקן", "y": 2015, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d7/e0/6d/d7e06d2b-3c06-75ec-2607-1a65f83b88fd/mzaf_7899562791915069255.plus.aac.p.m4a"},
+{"id": 1783039629, "t": "Gangsta's Paradise", "a": "Coolio", "y": 1995, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ff/89/96/ff8996fc-a5a4-511f-24eb-299c41b195d8/mzaf_16957674169122629189.plus.aac.p.m4a"},
+{"id": 723398294, "t": "Wannabe", "a": "Spice Girls", "y": 1996, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/93/bf/08/93bf08b8-cc15-2ddb-9a49-2c221707b139/mzaf_6707128577346358435.plus.aac.p.m4a"},
+{"id": 618092115, "t": "שדות של אירוסים", "a": "שלמה ארצי", "y": 1985, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f4/98/b3/f498b3ce-4cf8-5a12-28f3-87a21930203f/mzaf_4114119109650578836.plus.aac.p.m4a"},
+{"id": 1447107621, "t": "תל אביב", "a": "עומר אדם", "y": 2013, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ff/68/e8/ff68e8ec-5c81-127a-9d17-f732366c1d60/mzaf_830209529942862091.plus.aac.p.m4a"},
+{"id": 1831829754, "t": "דיווה", "a": "דנה אינטרנשיונל", "y": 1998, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c6/f0/4e/c6f04e29-b3e1-f24f-2e28-43b5ee450bab/mzaf_14731190197177238825.plus.aac.p.m4a"},
+{"id": 1532788352, "t": "Levitating", "a": "Dua Lipa & DaBaby", "y": 2020, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/02/20/e9/0220e9d0-5eea-3492-a9b2-23741a7b638d/mzaf_16375369764658574310.plus.aac.p.m4a"},
+{"id": 1597899526, "t": "היא כל כך יפה", "a": "כוורת", "y": 1975, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/82/24/57/822457d2-1817-85df-db2f-958c64b295e1/mzaf_16667433513974675239.plus.aac.p.m4a"},
+{"id": 1807714114, "t": "Wake Me Up", "a": "Avicii", "y": 2013, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/b9/b0/65b9b0a0-530c-0137-9462-b6672e944b53/mzaf_1369429484595404848.plus.aac.p.m4a"},
+{"id": 716084636, "t": "Firework", "a": "Katy Perry", "y": 2010, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/01/1d/81/011d81db-504c-9e37-9cf9-310281b9301a/mzaf_7979324432520378010.plus.aac.p.m4a"},
+{"id": 1799929832, "t": "New Day Will Rise", "a": "יובל רפאל", "y": 2025, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/99/07/71/990771cb-f6d5-c0ce-faa3-3cd075b989ce/mzaf_13022998226361911302.plus.aac.p.m4a"},
+{"id": 201162146, "t": "רכבת לילה לקהיר", "a": "משינה", "y": 1985, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e7/1f/b3/e71fb32f-3d84-d37f-b113-a54a9cdb9eb6/mzaf_17046232460113589921.plus.aac.p.m4a"},
+{"id": 1450695739, "t": "bad guy", "a": "Billie Eilish", "y": 2019, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/87/1f/c3871f7e-3260-d615-1c66-5fdca2c3a48f/mzaf_10721331211699880949.plus.aac.p.m4a"},
+{"id": 1571267209, "t": "מחכים למשיח", "a": "שלום חנוך", "y": 1985, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c6/5b/6f/c65b6fe0-76b7-54ac-2a18-b3ebd80b78ff/mzaf_16214310610935475323.plus.aac.p.m4a"},
+{"id": 1571753662, "t": "רדיו חזק", "a": "תיסלם", "y": 1981, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6d/e9/7d/6de97d55-4420-75c4-3964-b7d01597ec59/mzaf_9337164671368581632.plus.aac.p.m4a"},
+{"id": 1122773680, "t": "Viva la Vida", "a": "Coldplay", "y": 2008, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a3/30/8e/a3308eed-d8b7-e0b3-f09d-5e1b0f4d660a/mzaf_8517946447501075134.plus.aac.p.m4a"},
+{"id": 1499378607, "t": "Blinding Lights", "a": "The Weeknd", "y": 2019, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/19/d6/60/19d660ff-e3a9-8377-15a3-ce4b28e89cac/mzaf_18422426156481158187.plus.aac.p.m4a"},
+{"id": 1465631433, "t": "שביל הבריחה", "a": "ריטה", "y": 1986, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/1a/e6/fc/1ae6fc56-aa73-af05-de79-0fb40b063ad1/mzaf_9976015585728898045.plus.aac.p.m4a"},
+{"id": 1065975638, "t": "Another Brick in the Wall, Pt. 2", "a": "Pink Floyd", "y": 1979, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8a/21/41/8a214193-f9e0-fbeb-aad5-6ca8b8420dbb/mzaf_2628810625325580575.plus.aac.p.m4a"},
+{"id": 948446135, "t": "Californication", "a": "Red Hot Chili Peppers", "y": 1999, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a8/0f/c3/a80fc353-0d46-2bae-fcb5-3309a8dab291/mzaf_14016528946754054551.plus.aac.p.m4a"},
+{"id": 580787109, "t": "מכה אפורה", "a": "מוניקה סקס", "y": 1995, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e1/1b/97/e11b9742-98c3-c619-2117-c69f07ccf580/mzaf_14316496404115638048.plus.aac.p.m4a"},
+{"id": 894949348, "t": "Wonderwall", "a": "Oasis", "y": 1995, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d9/88/ee/d988ee3b-14bf-2320-6f55-5a5582ba38fa/mzaf_2553730052064531979.plus.aac.p.m4a"},
+{"id": 533020725, "t": "Everybody (Backstreet's Back)", "a": "Backstreet Boys", "y": 1997, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c0/00/48/c00048f4-f05c-c666-83b0-7513f995a79b/mzaf_8744552893122742411.plus.aac.p.m4a"},
+{"id": 1442996689, "t": "Losing My Religion", "a": "R.E.M.", "y": 1991, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8d/e5/e1/8de5e164-6ca5-196a-01aa-9df15db2983d/mzaf_5664795847327332256.plus.aac.p.m4a"},
+{"id": 1465719766, "t": "ירושלים של זהב", "a": "שולי נתן", "y": 1967, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/c9/9b/9d/c99b9d29-d50f-8a3e-00d2-428285e23466/mzaf_15050024383688816326.plus.aac.p.m4a"},
+{"id": 1744253558, "t": "Espresso", "a": "Sabrina Carpenter", "y": 2024, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/48/14/5f/48145fa9-a5b6-32a0-45e8-05af48e52b9c/mzaf_6315924685303002328.plus.aac.p.m4a"},
+{"id": 840431935, "t": "I Wanna Dance with Somebody", "a": "Whitney Houston", "y": 1987, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/67/fd/7b67fd07-6a7a-0362-135c-878ac5799f2c/mzaf_11309521725869189721.plus.aac.p.m4a"},
+{"id": 1774799818, "t": "Hey Ya!", "a": "OutKast", "y": 2003, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/90/59/7b9059ba-a8f2-2540-5bbb-d63a178bd8ce/mzaf_1797078659976130902.plus.aac.p.m4a"},
+{"id": 1440952840, "t": "Bad Moon Rising", "a": "Creedence Clearwater Revival", "y": 1969, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/38/cc/0e/38cc0ecd-6362-406c-a436-cda02b1b2ec6/mzaf_14867378299499617461.plus.aac.p.m4a"},
+{"id": 268544309, "t": "Sweet Dreams (Are Made of This)", "a": "Eurythmics", "y": 1983, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b8/b9/e0/b8b9e080-a908-d3aa-addd-e6d4e06f211e/mzaf_15705804610601659545.plus.aac.p.m4a"},
+{"id": 1615585008, "t": "As It Was", "a": "Harry Styles", "y": 2022, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/10/16/67101606-3869-ca44-6c03-e13d6322cb51/mzaf_1135399237022217274.plus.aac.p.m4a"},
+{"id": 778474122, "t": "בואי", "a": "הפרויקט של עידן רייכל", "y": 2002, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/48/57/ed/4857eddd-f8d2-1bb6-3d1c-dcf6221036ec/mzaf_16314581822244145722.plus.aac.p.m4a"},
+{"id": 1293903289, "t": "Hotel California", "a": "Eagles", "y": 1976, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bb/05/7f/bb057fab-c8e2-1dfc-eae0-e717d476ae4c/mzaf_10561925126530909587.plus.aac.p.m4a"},
+{"id": 1674396878, "t": "Unicorn", "a": "נועה קירל", "y": 2023, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/70/5b/44/705b448c-c89c-2538-49d2-526ec2684c23/mzaf_5883919618470457921.plus.aac.p.m4a"},
+{"id": 1243615969, "t": "טודו בום", "a": "סטטיק ובן אל תבורי", "y": 2017, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b0/b5/d0/b0b5d07e-6dac-bc78-97b1-3d6dcf6aea3e/mzaf_9376286049834136569.plus.aac.p.m4a"},
+{"id": 1377826892, "t": "Sweet Child O' Mine", "a": "Guns N' Roses", "y": 1987, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0d/cb/f3/0dcbf381-7cbf-78b8-7f74-d5789adf65a1/mzaf_17081805577020235844.plus.aac.p.m4a"},
+{"id": 1193701392, "t": "Shape of You", "a": "Ed Sheeran", "y": 2017, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/c7/4f/44c74f0d-72dc-6143-d4d0-ba14d661ca0d/mzaf_9566898362556366703.plus.aac.p.m4a"},
+{"id": 1598586255, "t": "סהרה", "a": "טונה", "y": 2021, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4a/53/29/4a53294d-f420-4f25-a7ae-015f40470d27/mzaf_8855640958432676217.plus.aac.p.m4a"},
+{"id": 1440783625, "t": "Smells Like Teen Spirit", "a": "Nirvana", "y": 1991, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/49/4e/65494e02-b6d3-26d8-6b0c-9bd98dcf4d5d/mzaf_7665413316386155700.plus.aac.p.m4a"},
+{"id": 1476095084, "t": "Bad Romance", "a": "Lady Gaga", "y": 2009, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/61/91/8b619112-037f-cf92-6ea2-49b2c2e6da93/mzaf_15075202270114110481.plus.aac.p.m4a"},
+{"id": 1572558281, "t": "מבול", "a": "קרן פלס", "y": 2008, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/00/25/6d/00256dbf-8edf-777a-6e54-6d0aa4cbed24/mzaf_18198184272530070927.plus.aac.p.m4a"},
+{"id": 1571290032, "t": "שלח לי מלאך", "a": "משינה", "y": 1987, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bc/1e/53/bc1e5344-377b-ab0e-e1b6-a35fef412467/mzaf_17274047064402528735.plus.aac.p.m4a"},
+{"id": 1570417255, "t": "אני שוב מתאהב", "a": "גידי גוב", "y": 1991, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a1/7e/7c/a17e7cf3-7f07-22ae-b750-fa209216f020/mzaf_9802455577388561624.plus.aac.p.m4a"},
+{"id": 1219901077, "t": "מלכת היופי שלי", "a": "אייל גולן", "y": 2005, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/87/24/7b/87247b56-3e09-66c1-df72-e0fbaf7f6079/mzaf_8681832299471086646.plus.aac.p.m4a"},
+{"id": 590431785, "t": "In the End", "a": "Linkin Park", "y": 2000, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d9/33/34/d933341d-ba95-dc3b-11a3-34d6632dd62e/mzaf_10942671303595386057.plus.aac.p.m4a"},
+{"id": 959563981, "t": "The Sign", "a": "Ace of Base", "y": 1993, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1f/cc/91/1fcc916e-a50f-0df8-8e3b-9ac479b71aff/mzaf_11069912349531880921.plus.aac.p.m4a"},
+{"id": 584832175, "t": "יו יה", "a": "כוורת", "y": 1973, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/91/3d/0c/913d0ce0-e5d8-12d0-53b0-63d32851d524/mzaf_4101411792344913935.plus.aac.p.m4a"},
+{"id": 554501750, "t": "קח אותי", "a": "היהודים", "y": 1995, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/d4/cf/91d4cf1c-8f8f-f48e-b914-6c6fc63f0735/mzaf_7457115105582320897.plus.aac.p.m4a"},
+{"id": 1515609776, "t": "בחום של תל אביב", "a": "שרית חדד", "y": 2004, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b6/d9/1e/b6d91e7a-9573-a3e8-a346-ddd29c074ec8/mzaf_7249494219398102796.plus.aac.p.m4a"},
+{"id": 1674691586, "t": "Flowers", "a": "Miley Cyrus", "y": 2023, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/9e/f7/689ef7fe-14fe-a846-c87f-7d3b2d6344b1/mzaf_4167137058064023087.plus.aac.p.m4a"},
+{"id": 1571743650, "t": "אהובתי", "a": "משינה", "y": 1988, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f1/cb/41/f1cb41f1-060e-6d97-9242-b3fe1d523f26/mzaf_14192295517257063427.plus.aac.p.m4a"},
+{"id": 780337976, "t": "ממעמקים", "a": "הפרויקט של עידן רייכל", "y": 2005, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/09/4d/cf/094dcffe-f5e4-4824-a934-75dc92f3384e/mzaf_17994752769908834348.plus.aac.p.m4a"},
+{"id": 1536723062, "t": "שקיעות אדומות", "a": "עדן חסון", "y": 2020, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c2/cc/a5/c2cca53d-e242-e9e0-19e1-dbcf57f88bd2/mzaf_14174254229400449003.plus.aac.p.m4a"},
+{"id": 186166292, "t": "Don't Stop 'Til You Get Enough", "a": "Michael Jackson", "y": 1979, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/02/8b/f4/028bf436-7279-0dd0-4b10-adbf2275ab80/mzaf_7743925534490811276.plus.aac.p.m4a"},
+{"id": 1455560633, "t": "I Will Survive", "a": "Gloria Gaynor", "y": 1978, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c6/7d/36/c67d3630-3fde-aad2-75e7-8d502eef488b/mzaf_9016115468151381404.plus.aac.p.m4a"},
+{"id": 1572555752, "t": "צאי אל החלון", "a": "אייל גולן ואתניקס", "y": 1997, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/47/d9/50/47d95027-e6f8-615b-70aa-9d805132dc32/mzaf_12280131333353593023.plus.aac.p.m4a"},
+{"id": 1571288669, "t": "הילדה הכי יפה בגן", "a": "יהודית רביץ", "y": 1978, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/89/d8/bd/89d8bdc7-3bf1-4a4e-05fe-66a9153de4e2/mzaf_4127234729426374489.plus.aac.p.m4a"},
+{"id": 1422677781, "t": "Rehab", "a": "Amy Winehouse", "y": 2006, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c0/7f/37/c07f37f1-a8e1-b093-f643-9e3bae02589b/mzaf_10374144630525520706.plus.aac.p.m4a"},
+{"id": 778666521, "t": "היא יודעת", "a": "נינט טייב", "y": 2006, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5b/47/a8/5b47a8e5-1511-cc05-2143-09762e2afbe6/mzaf_9640080482568908773.plus.aac.p.m4a"},
+{"id": 575998660, "t": "Back in Black", "a": "AC/DC", "y": 1980, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/56/56/b3/5656b31c-1370-6061-2fae-d5310bcd5f12/mzaf_4847538512996886203.plus.aac.p.m4a"},
+{"id": 1729192849, "t": "מנגן ושר", "a": "אושר כהן", "y": 2024, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9f/b7/10/9fb7101e-0c14-c4dc-38e0-3b4b2e6e46e2/mzaf_11850857089702729846.plus.aac.p.m4a"},
+{"id": 1133159451, "t": "אני ואתה", "a": "אריק איינשטיין ומיקי גבריאלוב", "y": 1971, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e4/25/25/e4252596-1cd5-4b3d-399f-187e53c31e8d/mzaf_7696221469613416518.plus.aac.p.m4a"},
+{"id": 1450823222, "t": "הללויה", "a": "גלי עטרי וחלב ודבש", "y": 1979, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/f2/cf/f7/f2cff732-d9f4-d8a9-e225-955a8ac8021a/mzaf_10497172607715347150.plus.aac.p.m4a"},
+{"id": 878724304, "t": "הפרח בגני", "a": "זוהר ארגוב", "y": 1982, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ab/f4/91/abf49116-0384-fc3f-2030-23f175cf3ba6/mzaf_5299911201191829094.plus.aac.p.m4a"},
+{"id": 632038864, "t": "עוף גוזל", "a": "אריק איינשטיין", "y": 1987, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bc/16/94/bc16942c-75b3-bcea-a355-25c652df00f2/mzaf_17664600519871678746.plus.aac.p.m4a"},
+{"id": 580708180, "t": "Stairway to Heaven", "a": "Led Zeppelin", "y": 1971, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a2/e9/c8/a2e9c8fb-e282-9e9d-b5f9-d44fadb07e1e/mzaf_13939222705716798166.plus.aac.p.m4a"},
+{"id": 1734416121, "t": "Hurricane", "a": "עדן גולן", "y": 2024, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/81/e4/5d/81e45d8b-48c5-435d-5ae9-2ce1d2a6cab4/mzaf_5391557328066627921.plus.aac.p.m4a"},
+{"id": 201274644, "t": "Crazy in Love", "a": "Beyoncé & Jay-Z", "y": 2003, "l": "en", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/7f/b3/7a7fb397-c707-f7a6-93be-1db3cd1c7fcb/mzaf_10719026518601275807.plus.aac.p.m4a"},
+{"id": 633912763, "t": "חי", "a": "עפרה חזה", "y": 1983, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/fb/45/f6/fb45f6b8-cdad-074c-c4d7-32b4c91863b4/mzaf_3738667129448751157.plus.aac.p.m4a"},
+{"id": 356352395, "t": "ואת", "a": "הראל סקעת", "y": 2006, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/da/ee/85/daee85b6-e4ad-900b-ce85-f2697365f0da/mzaf_17663612180333784351.plus.aac.p.m4a"},
+{"id": 782999906, "t": "תקווה", "a": "סאבלימינל והצל", "y": 2002, "l": "he", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/62/d6/d7/62d6d71b-786c-dabb-d9e2-fd1b412d923b/mzaf_13658599190307813455.plus.aac.p.m4a"}];
+const $=i=>document.getElementById(i),au=$('au'),KEY='what-year-v1';
+const PLAY='<svg viewBox="0 0 20 20"><path d="M4 2l14 8-14 8z"/></svg>',STOP='<svg viewBox="0 0 20 20"><path d="M3 2h5v16H3zM12 2h5v16h-5z"/></svg>';
+let st={done:[],lang:'',era:'',cur:0};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+let cur=S.find(s=>s.id===st.cur)||null,shown=false,names=false,tried=false,armed=0;
+const done=s=>st.done.includes(s.id);
+const fits=s=>{const[a,b]=(st.era||'0-9999').split('-');return(!st.lang||s.l===st.lang)&&s.y>=+a&&s.y<=+b};
+const left=()=>S.filter(s=>fits(s)&&!done(s));
+const msg=t=>$('msg').textContent=t;
+const status=()=>msg(left().length?`נשארו ${left().length} שירים`:'כל השירים בסינון הזה כבר הושמעו');
+function setDone(s,v){st.done=st.done.filter(x=>x!==s.id);if(v)st.done.push(s.id);save();draw()}
+function load(s){au.pause();cur=s;st.cur=s?s.id:0;save();shown=false;tried=false;if(s)au.src=s.p;else au.removeAttribute('src');$('bar').firstChild.style.width=0;status();draw()}
+function play(){if(!cur)return;
+ if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:'שיר מסתורי',artist:'?'})}catch{}
+ au.play().catch(e=>{if(e.name==='NotAllowedError')msg('לחיצה על התקליט תפעיל את השיר')})}
+function pick(){const a=left(),b=a.filter(s=>s!==cur),c=b.length?b:a;load(c.length?c[Math.random()*c.length|0]:null)}
+// קישור שפג תוקפו: מבקשים מ-Apple קישור חדש לאותו שיר
+function refresh(s){tried=true;msg('טוען מחדש…');const n='cb'+Date.now(),e=document.createElement('script');
+ const bad=()=>{if(cur===s)msg('השיר לא נטען. בדקו חיבור או עברו לשיר הבא')};
+ window[n]=r=>{const u=r.results?.[0]?.previewUrl;if(cur!==s)return;if(u){s.p=u;au.src=u;status();play()}else bad()};
+ e.onerror=bad;e.src=`https://itunes.apple.com/lookup?id=${s.id}&country=il&callback=${n}`;document.head.append(e)}
+au.onerror=()=>{if(!cur||!au.getAttribute('src'))return;tried?msg('השיר לא נטען. עברו לשיר הבא'):refresh(cur)};
+au.onplay=au.onpause=au.onended=()=>draw();
+au.ontimeupdate=()=>{$('bar').firstChild.style.width=(au.currentTime/(au.duration||30)*100)+'%'};
+function draw(){const on=!au.paused&&!au.ended;
+ $('disc').classList.toggle('on',on);$('label').innerHTML=on?STOP:PLAY;$('disc').disabled=!cur;
+ $('reveal').hidden=shown;$('reveal').disabled=$('mark').disabled=!cur;$('ans').hidden=!shown;
+ if(shown&&cur){$('year').textContent=cur.y;$('name').textContent=cur.t;$('art').textContent=cur.a}
+ const d=!!cur&&done(cur);$('mark').setAttribute('aria-pressed',d);$('mark').textContent=d?'הושמע':'סימון כהושמע';
+ for(const k of['lang','era'])for(const b of $(k).children)b.setAttribute('aria-pressed',b.dataset.v===st[k]);
+ if(!$('list').hidden)list()}
+function list(){$('count').textContent=`הושמעו ${st.done.length} מתוך ${S.length}`;$('names').setAttribute('aria-pressed',names);
+ $('ul').replaceChildren(...S.map((s,i)=>{const li=document.createElement('li'),p=document.createElement('button'),d=document.createElement('div'),m=document.createElement('button'),k=done(s);
+ p.className='p';const on=s===cur&&!au.paused;p.innerHTML=on?STOP:PLAY;p.setAttribute('aria-label',`ניגון שיר ${i+1}`);p.onclick=()=>{if(on)return au.pause();if(s!==cur)load(s);play()};
+ if(names||k){const b=document.createElement('b'),q=document.createElement('small');b.textContent=s.t;q.textContent=`${s.a}, ${s.y}`;d.append(b,q)}else d.textContent=`שיר ${i+1}`;
+ m.textContent=k?'הושמע':'סימון';m.setAttribute('aria-pressed',k);m.onclick=()=>{setDone(s,!k);status()};li.append(p,d,m);return li}))}
+$('disc').onclick=()=>au.paused?play():au.pause();
+$('reveal').onclick=()=>{shown=true;setDone(cur,true);status()};
+$('mark').onclick=()=>{setDone(cur,!done(cur));status()};
+$('next').onclick=()=>{pick();play()};
+for(const k of['lang','era'])$(k).onclick=e=>{const b=e.target.closest('button');if(!b)return;st[k]=b.dataset.v;save();if(!cur||!fits(cur))pick();else{status();draw()}};
+$('tab').onclick=()=>{const l=$('list').hidden;$('list').hidden=!l;$('game').hidden=l;$('tab').textContent=l?'חזרה למשחק':'רשימת השירים';draw();scrollTo(0,0)};
+$('names').onclick=()=>{names=!names;draw()};
+$('reset').onclick=()=>{if(Date.now()-armed>4000){armed=Date.now();$('reset').textContent='לחיצה נוספת לאיפוס';setTimeout(()=>$('reset').textContent='משחק חדש',4000);return}
+ armed=0;$('reset').textContent='משחק חדש';st.done=[];save();pick()};
+if(cur&&!done(cur))load(cur);else pick();
+}</script></body></html>
